@@ -19,6 +19,6 @@ class Delta:
 
 def load(name):
     """Each adapter provides client(argv) and bind(engine, options, previous)."""
-    if name not in ("vllm", "ninfer"):
-        raise ValueError(f"Unknown LIVE_ENGINE {name!r}. Choose vllm or ninfer.")
+    if name not in ("vllm", "ninfer", "omlx"):
+        raise ValueError(f"Unknown LIVE_ENGINE {name!r}. Choose vllm, ninfer, or omlx.")
     return import_module(f"{__name__}.{name}")
