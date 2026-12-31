@@ -73,14 +73,22 @@ load_key() {
 
 write_mac_endpoint() {
   mkdir -p "$(dirname "$MAC_ENDPOINT")"
-  "$PYTHON" -c 'import json, os, sys; p=sys.argv[1]; open(p,"w").write(json.dumps({"relay":sys.argv[2],"key":sys.argv[3],"asr":"0"}, indent=2)+"\n"); os.chmod(p, 0o600)' \
-    "$MAC_ENDPOINT" "$ENDPOINT" "$LIVE_KEY"
+  local asr_flag="0"
+  if [[ -n "${LIVE_EARS:-}" ]]; then
+    asr_flag="1"
+  fi
+  "$PYTHON" -c 'import json, os, sys; p=sys.argv[1]; open(p,"w").write(json.dumps({"relay":sys.argv[2],"key":sys.argv[3],"asr":sys.argv[4]}, indent=2)+"\n"); os.chmod(p, 0o600)' \
+    "$MAC_ENDPOINT" "$ENDPOINT" "$LIVE_KEY" "$asr_flag"
 }
 
 serve() {
   if [[ ! -x "$PYTHON" || ! -s "$LIVENET" ]]; then
     echo "First run: live/omlx.sh setup" >&2
     exit 1
+  fi
+  if [[ "${LIVE_ASR:-1}" != "0" && ( -n "${QWEN_ASR_TOKEN:-}" || -s "$HOME/.config/qwen3-asr-ane/token" ) ]]; then
+    export LIVE_EARS="${LIVE_EARS:-ears_qwen.py}"
+    export QWEN_ASR_URL="${QWEN_ASR_URL:-https://junrongs-mac-mini.kooka-haddock.ts.net:8765/v1/audio/transcriptions}"
   fi
   load_key
   write_mac_endpoint

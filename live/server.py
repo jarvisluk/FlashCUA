@@ -136,8 +136,9 @@ async def main(run, argv, *, backend=None, wait_for_go=True):
             nonlocal ears_p
             import subprocess
 
-            me, sock = Path(__file__).parent / "ears.py", run / "ears.sock"
-            if not os.environ.get("ASR_DIR") or (
+            me = Path(__file__).parent / os.environ.get("LIVE_EARS", "ears.py")
+            sock = run / "ears.sock"
+            if not (os.environ.get("ASR_DIR") or os.environ.get("LIVE_EARS")) or (
                 ears_p and ears_p.poll() is None and ears_p.m == me.stat().st_mtime
             ):
                 return
