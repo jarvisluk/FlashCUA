@@ -85,9 +85,9 @@ class SpeechVAD:
     def reset(self, keep_floor: bool = False):
         if not keep_floor:
             self.floor = -60.0
+            self.rem = bytearray()
         else:
             self.floor = min(self.floor, FLOOR_CAP_DB)
-        self.rem = bytearray()
         self.preroll: deque[bytes] = deque(maxlen=max(1, PREROLL_FRAMES))
         self.talking = False
         self.loud_streak = 0
@@ -127,10 +127,12 @@ class SpeechVAD:
         emitted: list[tuple[bytes, float, float, float]] = []
         # t_ms is the timestamp of the last sample currently in self.rem
         rem_tail_ms = (len(self.rem) % FRAME_BYTES) / 2.0 * 1000.0 / SAMPLE_RATE
+        chunk_buf = bytes(self.rem[: n_frames * FRAME_BYTES])
+        del self.rem[: n_frames * FRAME_BYTES]
 
         for i in range(n_frames):
             start = i * FRAME_BYTES
-            frame_bytes = bytes(self.rem[start : start + FRAME_BYTES])
+            frame_bytes = chunk_buf[start : start + FRAME_BYTES]
             frames_after = n_frames - 1 - i
             frame_end_ms = t_ms - rem_tail_ms - frames_after * FRAME_MS
 
@@ -177,7 +179,6 @@ class SpeechVAD:
                     dur_s = len(frames) * FRAME_MS / 1000.0
                     emitted.append((pcm_to_wav(raw), last_s, frame_end_ms, dur_s))
 
-        del self.rem[: n_frames * FRAME_BYTES]
         return emitted
 
 
