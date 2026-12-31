@@ -46,10 +46,10 @@ EOF
 setup() {
   if command -v uv >/dev/null 2>&1; then
     [[ -x "$PYTHON" ]] || uv venv --python 3.11 "$VENV"
-    uv pip install --python "$PYTHON" aiohttp numpy pillow
+    uv pip install --python "$PYTHON" aiohttp numpy pillow av
   else
     [[ -x "$PYTHON" ]] || python3 -m venv "$VENV"
-    "$PYTHON" -m pip install aiohttp numpy pillow
+    "$PYTHON" -m pip install aiohttp numpy pillow av
   fi
 
   echo "==> Building Rust livenet..."
