@@ -19,7 +19,15 @@ final class Ears {
 
     func start(file: URL? = nil) async throws {
         if !local { format = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16000, channels: 1, interleaved: true); try listen(file); return }
-        guard let loc = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: "en_US")) else { throw NSError(domain: "no speech recognition for English here", code: 1) }
+        let wanted = UserDefaults.standard.string(forKey: "locale") ?? "zh_CN"
+        let loc: Locale
+        if let matched = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: wanted)) {
+            loc = matched
+        } else if let fallback = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: "en_US")) {
+            loc = fallback
+        } else {
+            throw NSError(domain: "no speech recognition locale available for \(wanted)", code: 1)
+        }
         let t = SpeechTranscriber(locale: loc, transcriptionOptions: [], reportingOptions: [.volatileResults, .fastResults], attributeOptions: [.audioTimeRange])
         if let r = try await AssetInventory.assetInstallationRequest(supporting: [t]) { print("installing the system's speech model"); try await r.downloadAndInstall() }
         let a = SpeechAnalyzer(modules: [t], options: .init(priority: .userInitiated, modelRetention: .processLifetime)); analyzer = a

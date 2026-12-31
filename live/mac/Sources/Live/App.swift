@@ -48,7 +48,8 @@ import SwiftUI
         if !AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary) { problem = "Allow Live under Privacy & Security: Accessibility, then start it again" }
         ears.onWords = { w in Task { @MainActor in if self.listening { self.words = w } } }
         ears.onSentence = { t, last, end in Task { @MainActor in if self.listening { self.say(t, at: end) } } }
-        ears.local = UserDefaults.standard.string(forKey: "voice") == "mac"; ears.onPcm = { d, t in Task { @MainActor in guard self.listening else { return }; self.level = min(1, Model.loudness(d) / 5000); if let s = self.session { for (d, t) in self.early { s.audio(d, t) }; self.early = []; s.audio(d, t) } else { self.early.append((d, t)); if self.early.count > 500 { self.early.removeFirst() } } } }
+        let voicePref = UserDefaults.standard.string(forKey: "voice")
+        ears.local = voicePref == "mac" || (voicePref == nil && endpoint["asr"] == "0"); ears.onPcm = { d, t in Task { @MainActor in guard self.listening else { return }; self.level = min(1, Model.loudness(d) / 5000); if let s = self.session { for (d, t) in self.early { s.audio(d, t) }; self.early = []; s.audio(d, t) } else { self.early.append((d, t)); if self.early.count > 500 { self.early.removeFirst() } } } }
         key = StopKey { [weak self] in self?.stop() }
         eyes.onBlind = { [weak self] in Task { @MainActor in self?.seeAgain() } }
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.seeAgain(); if opt("shots") == nil, let p = LiveApp.panel, !NSScreen.screens.contains(where: { $0.visibleFrame.intersects(p.frame) }) { LiveApp.home() } } }
